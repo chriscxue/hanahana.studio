@@ -117,7 +117,13 @@ link(ids.essence,ids.c4,[center(ids.essence,'bottom'),center(ids.c4,'top')]);
 link(ids.c4,'qualities-group',[center(ids.c4,'bottom'),center('qualities-group','top')]);
 
 function rounded(points,r=10){points=points.filter((p,i)=>!i||p[0]!==points[i-1][0]||p[1]!==points[i-1][1]);let d=`M ${points[0].join(' ')}`;for(let i=1;i<points.length-1;i++){const a=points[i-1],b=points[i],c=points[i+1];const l1=Math.hypot(b[0]-a[0],b[1]-a[1]),l2=Math.hypot(c[0]-b[0],c[1]-b[1]),rr=Math.min(r,l1/2,l2/2);const p=[b[0]+(a[0]-b[0])*rr/l1,b[1]+(a[1]-b[1])*rr/l1],q=[b[0]+(c[0]-b[0])*rr/l2,b[1]+(c[1]-b[1])*rr/l2];d+=` L ${p.join(' ')} Q ${b.join(' ')} ${q.join(' ')}`}return d+` L ${points.at(-1).join(' ')}`}
-function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const [k,v]of Object.entries(attrs))e.setAttribute(k,v);parent?.append(e);return e}
+function setLectureImage(image, source, attribute='src'){
+ if(!source?.startsWith('./assets/')){if(source)image.setAttribute(attribute,source);return}
+ const path='/lectures/application-materials/'+source.slice(2);
+ image.addEventListener('error',()=>image.setAttribute(attribute,source),{once:true});
+ image.setAttribute(attribute,'https://gitee.com/chriscxue/hanahana.studio/raw/master'+path);
+}
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const [k,v]of Object.entries(attrs)){if(tag==='image'&&k==='href')setLectureImage(e,v,k);else e.setAttribute(k,v)}parent?.append(e);return e}
 // Shared subtle 30-degree hatching fills the peer groups.
 const textureDefs=el('defs',{},world);
 const hatch=el('pattern',{id:'material-hatching',patternUnits:'userSpaceOnUse',width:8,height:8,patternTransform:'rotate(60)'},textureDefs);
@@ -130,7 +136,7 @@ nodes.forEach(n=>{const g=el('g',{class:`node ${n.kind}`,tabindex:'0',role:'butt
 const notes={};
 const speakerPage=document.getElementById('speakerPage'),lectureLayout=document.getElementById('lectureLayout'),speakerIntro=document.getElementById('speakerIntro');
 
-function showSpeaker(){const photo=document.getElementById('speakerPhoto');if(!photo.getAttribute('src'))photo.src=SOURCE.images['speaker-intro'];examplePage.hidden=true;lectureLayout.hidden=true;speakerPage.hidden=false;speakerPage.scrollTop=0;speakerIntro.setAttribute('aria-expanded','true');document.getElementById('returnLecture').focus()}
+function showSpeaker(){const photo=document.getElementById('speakerPhoto');if(!photo.getAttribute('src'))setLectureImage(photo,SOURCE.images['speaker-intro']);examplePage.hidden=true;lectureLayout.hidden=true;speakerPage.hidden=false;speakerPage.scrollTop=0;speakerIntro.setAttribute('aria-expanded','true');document.getElementById('returnLecture').focus()}
 function returnLecture(){examplePage.hidden=true;speakerPage.hidden=true;lectureLayout.hidden=false;speakerIntro.setAttribute('aria-expanded','false');speakerIntro.focus()}
 speakerIntro.onclick=showSpeaker;
 document.getElementById('returnLecture').onclick=returnLecture;
@@ -143,7 +149,7 @@ function showExample(key,trigger){
  const pages=SOURCE.examples?.[key];if(!['statement','share'].includes(key)&&!pages?.length)return;
  exampleTrigger=trigger;speakerPage.hidden=true;speakerIntro.setAttribute('aria-expanded','false');lectureLayout.hidden=true;examplePage.hidden=false;
  const title=key==='share'?'扫码查看讲座':key==='resume'?'简历示范':'个人陈述示范';document.getElementById('exampleTitle').textContent=title;
- examplePages.replaceChildren();if(key==='share')renderShare(examplePages);else if(key==='statement')renderStatement(examplePages);else pages.forEach((src,i)=>{const im=document.createElement('img');im.className='example-sheet';im.src=src;im.alt=title+'，第'+(i+1)+'页';examplePages.append(im)});
+ examplePages.replaceChildren();if(key==='share')renderShare(examplePages);else if(key==='statement')renderStatement(examplePages);else pages.forEach((src,i)=>{const im=document.createElement('img');im.className='example-sheet';setLectureImage(im,src);im.alt=title+'，第'+(i+1)+'页';examplePages.append(im)});
  fitExample();examplePage.scrollTop=0;examplePage.scrollLeft=0;document.getElementById('exampleReturn').focus();
 }
 function returnFromExample(){const trigger=exampleTrigger;returnLecture();trigger?.focus()}
@@ -200,7 +206,7 @@ function personPuzzle(parent){
  ['作品集','个人陈述（PS）','成绩单和 GPA','WES 认证','语言成绩','简历（CV）','推荐信'].forEach((label,i)=>{const li=document.createElement('li'),num=document.createElement('span');num.textContent=String(i+1).padStart(2,'0');li.append(num,document.createTextNode(label));list.append(li)});
  figure.append(list);parent.append(figure);
 }
-function select(id){const n=byId.get(id);selected=id;nodes.forEach(x=>{x.element.classList.toggle('selected',x.id===id);x.element.setAttribute('aria-pressed',String(x.id===id))});edges.forEach(e=>e.element.classList.toggle('related',e.a===id||e.b===id));const note=notes[id];const copy=document.getElementById('sideCopy');copy.replaceChildren();if(note?.diagram)personPuzzle(copy);if(note?.lead){const q=document.createElement('blockquote');q.textContent=note.lead;copy.append(q)}if(note?.body)note.body.split(/\n\s*\n/).forEach(p=>paragraph(copy,p));if(note?.questions){const ul=document.createElement('ul');ul.className='questions';note.questions.forEach(q=>{const li=document.createElement('li');li.textContent=q;ul.append(li)});copy.append(ul)}if(note?.extra)paragraph(copy,note.extra,'quiet');if(note?.quote){const q=document.createElement('blockquote');q.textContent=note.quote;copy.append(q)}if(note?.image){const im=document.createElement('img');im.src=SOURCE.images[note.image];im.alt=note.alt||'';copy.append(im)}if(n.kind==='image'){const im=document.createElement('img');im.src=SOURCE.images[id];im.alt=id==='137721c27c6e131a'?'招生委员会视角插画':'申请人视角插画';copy.append(im)}document.getElementById('sideScroll').scrollTop=0}
+function select(id){const n=byId.get(id);selected=id;nodes.forEach(x=>{x.element.classList.toggle('selected',x.id===id);x.element.setAttribute('aria-pressed',String(x.id===id))});edges.forEach(e=>e.element.classList.toggle('related',e.a===id||e.b===id));const note=notes[id];const copy=document.getElementById('sideCopy');copy.replaceChildren();if(note?.diagram)personPuzzle(copy);if(note?.lead){const q=document.createElement('blockquote');q.textContent=note.lead;copy.append(q)}if(note?.body)note.body.split(/\n\s*\n/).forEach(p=>paragraph(copy,p));if(note?.questions){const ul=document.createElement('ul');ul.className='questions';note.questions.forEach(q=>{const li=document.createElement('li');li.textContent=q;ul.append(li)});copy.append(ul)}if(note?.extra)paragraph(copy,note.extra,'quiet');if(note?.quote){const q=document.createElement('blockquote');q.textContent=note.quote;copy.append(q)}if(note?.image){const im=document.createElement('img');setLectureImage(im,SOURCE.images[note.image]);im.alt=note.alt||'';copy.append(im)}if(n.kind==='image'){const im=document.createElement('img');setLectureImage(im,SOURCE.images[id]);im.alt=id==='137721c27c6e131a'?'招生委员会视角插画':'申请人视角插画';copy.append(im)}document.getElementById('sideScroll').scrollTop=0}
 function render(){world.setAttribute('transform',`translate(${tx} ${ty}) scale(${scale})`);document.getElementById('zoomValue').textContent=Math.round(scale*100)+'%'}
 function fit(chapter=currentChapter){const items=chapter==='primary'?nodes.filter(n=>n.y+n.h<=byId.get(ids.essence).y+byId.get(ids.essence).h):chapter?nodes.filter(n=>n.chapter===chapter):nodes;const minX=Math.min(...items.map(n=>n.x))-25,maxX=Math.max(...items.map(n=>n.x+n.w))+25,minY=Math.min(...items.map(n=>n.y))-50,maxY=Math.max(...items.map(n=>n.y+n.h))+25;const w=stage.clientWidth,h=stage.clientHeight;scale=Math.min(w/(maxX-minX),h/(maxY-minY),2);tx=(w-(maxX-minX)*scale)/2-minX*scale;ty=(h-(maxY-minY)*scale)/2-minY*scale;render()}
 function chapter(index){currentChapter=Math.max(0,Math.min(chapterIds.length-1,index));document.querySelectorAll('[data-chapter]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.chapter===currentChapter)));select(chapterIds[currentChapter]);fit()}

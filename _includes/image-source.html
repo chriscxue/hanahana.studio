@@ -1,0 +1,8 @@
+{%- assign image_path = include.path -%}
+{%- assign image_start = image_path | slice: 0, 1 -%}
+{%- assign image_prefix = image_path | slice: 0, 2 -%}
+{%- if image_start == '/' and image_prefix != '//' -%}
+src="https://gitee.com/chriscxue/hanahana.studio/raw/master{{ image_path | escape }}" data-fallback-src="{{ image_path | relative_url | escape }}" onerror="this.onerror = null; this.src = this.dataset.fallbackSrc;"
+{%- else -%}
+src="{{ image_path | relative_url | escape }}"
+{%- endif -%}

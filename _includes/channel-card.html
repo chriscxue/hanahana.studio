@@ -27,7 +27,7 @@ data-idx = 卡片的原始顺序。瀑布流会把卡片重排进各列容器，
         {% endif %}
     {% elsif item.category == 'podcast' %}
         {% if item.cover %}
-        <div class="channel-card-media square"><img src="{{ item.cover | relative_url }}" alt="{{ item.title }}" loading="lazy"></div>
+        <div class="channel-card-media square"><img {% include image-source.html path=item.cover %} alt="{{ item.title | escape }}" loading="lazy"></div>
         {% else %}
         <div class="channel-card-media-placeholder square">封面待添加</div>
         {% endif %}
@@ -37,7 +37,7 @@ data-idx = 卡片的原始顺序。瀑布流会把卡片重排进各列容器，
         <div class="card-slider" data-slider>
             <div class="card-slider-track" data-slider-track>
                 {% for img in item.images %}
-                <img src="{{ img | relative_url }}" alt="{{ item.title }}" loading="lazy">
+                <img {% include image-source.html path=img %} alt="{{ item.title | escape }}" loading="lazy">
                 {% endfor %}
             </div>
             {% if item.images.size > 1 %}
